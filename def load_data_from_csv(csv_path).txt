@@ -1,0 +1,26 @@
+def load_data_from_csv(csv_path):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    with open(csv_path, 'r') as file:
+        reader = csv.reader(file)
+        next(reader)  # Skip the header row
+        for row in reader:
+            try:
+                cursor.execute('''
+                    INSERT INTO zulo_bank_schema.zulo_fact_table (customer_id, account_id, transaction_id, loan_id)
+                    VALUES (%s, %s, %s, %s)
+                ''', row)
+            cursor.execute('''
+                INSERT INTO zulo_bank_schema.zulo_fact_table (customer_id, account_id, transaction_id, loan_id)
+                VALUES (%s, %s, %s, %s)
+            ''', row)
+            except psycopg2.IntegrityError: # catch foreign key violation
+                conn.rollback()  # rollback the current transaction so you can continue
+                else:
+                    conn.commit() # commit after each successful insert
+    cursor.close()
+    conn.close()
+# provide the path to your CSV file
+csv_file_path = r'Dataset\database_model\fact_table.csv'
+load_data_from_csv(csv_file_path)
+print("Data loaded successfully into the zulo_fact_table.")
